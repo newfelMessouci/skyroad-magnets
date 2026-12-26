@@ -2,16 +2,33 @@ package com.zngames.skymag;
 
 import java.util.Random;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Array.ArrayIterator;
 
 public class World {
-	
+
+	public enum State {
+		/** The ship is on the road. */
+		PLAYING,
+		/** The ship left the road and is disappearing. */
+		FALLING,
+		/** The game is over: nothing moves any more. */
+		GAME_OVER
+	}
+
+	/** Time during which the result of a game stays on screen before a new game can be started. */
+	static final float restartDelay = 0.5f;
+	/** Number of world units of road shown as one meter of distance. */
+	static final float unitsPerMeter = 10;
+
 	SkyMagGame game;
-	WorldRenderer wr;
+	State state = State.PLAYING;
+	/** Time spent in the current state. */
+	float stateTime = 0;
+	/** Length of road travelled since the beginning of the game, in world units. */
+	float distance = 0;
 	Ship ship;
 	Magnet leftMagnet;
 	Magnet rightMagnet;
@@ -40,7 +57,6 @@ public class World {
 		leftMagnet = new Magnet(new Vector2(SkyMagGame.getWidth() / 9, SkyMagGame.getHeight() / 2), 40, 40);
 		rightMagnet = new Magnet(new Vector2(8*SkyMagGame.getWidth() / 9, SkyMagGame.getHeight() / 2), 40, 40);
 		ship = new DiscShip(leftMagnet, rightMagnet);
-		Gdx.input.setInputProcessor(new InputHandler(this));
 		timeSinceLastCircle = 0;
 		holes = new Array<Hole>(false, 16);
 		enemies = new Array<Enemy>(false, 16);
@@ -58,23 +74,45 @@ public class World {
 	}
 	
 	public void update(float delta){
+		stateTime += delta;
+		if(state == State.GAME_OVER){
+			return;
+		}
+
 		// Updating the game global speed
 		updateGlobalSpeed(delta);
-		
+
 		// Updating the holes (generating new holes, deleting old holes, etc.)
 		updateHoles(delta);
-		
+
 		// Updating the coins
 		updateCoins(delta);
-		
+
 		// Updating the keys
 		updateKeys(delta);
-		
+
 		// Updating the enemies
 		updateEnemies(delta);
-		
-		// Making the ship advance
-		ship.advance(delta);
+
+		if(state == State.PLAYING){
+			// Making the ship advance
+			ship.advance(delta);
+			distance += globalSpeed*delta;
+			if(ship.isFalling(this)){
+				setState(State.FALLING);
+			}
+		} else {
+			// The road keeps scrolling while the ship disappears
+			ship.fall(delta, globalSpeed);
+			if(ship.hasFallen()){
+				setState(State.GAME_OVER);
+			}
+		}
+	}
+
+	private void setState(State state){
+		this.state = state;
+		stateTime = 0;
 	}
 	
 	public void updateGlobalSpeed(float delta){
@@ -163,7 +201,10 @@ public class World {
 			if(enemy.shouldStopExisting(this)){
 				iterEnemies.remove();
 			}
-			enemy.actOn(ship);
+			// Nothing acts on a ship that is falling any more
+			if(state == State.PLAYING){
+				enemy.actOn(ship);
+			}
 		}
 	}
 	
@@ -171,7 +212,7 @@ public class World {
         ArrayIterator<Coin> iterCoins = new ArrayIterator<Coin>(coins);
         while(iterCoins.hasNext()){
         	Coin coin = iterCoins.next();
-        	if(coin.actOn(ship)){
+        	if(state == State.PLAYING && coin.actOn(ship)){
         		iterCoins.remove();
         	} else{
         		coin.setPosition(coin.getX(), coin.getY()-globalSpeed*delta);
@@ -183,7 +224,7 @@ public class World {
         ArrayIterator<Key> iterKeys = new ArrayIterator<Key>(keys);
         while(iterKeys.hasNext()){
         	Key key = iterKeys.next();
-        	if(key.actOn(ship)){
+        	if(state == State.PLAYING && key.actOn(ship)){
         		iterKeys.remove();
         	} else{
         		key.setPosition(key.getX(), key.getY()-globalSpeed*delta);
@@ -253,14 +294,24 @@ public class World {
 		this.rightMagnet = rightMagnet;
 	}
 	
-	public WorldRenderer getRenderer(){
-		return wr;
+	public State getState(){
+		return state;
 	}
-	
-	public void setRenderer(WorldRenderer wr){
-		this.wr = wr;
+
+	public boolean isGameOver(){
+		return state == State.GAME_OVER;
 	}
-	
+
+	/** Whether the game is over and its result has been shown long enough for a new game to start. */
+	public boolean canRestart(){
+		return state == State.GAME_OVER && stateTime >= restartDelay;
+	}
+
+	/** Distance travelled since the beginning of the game, in meters: this is the score. */
+	public int getDistanceInMeters(){
+		return (int) (distance / unitsPerMeter);
+	}
+
 	public Array<Hole> getHoles(){
 		return holes;
 	}

@@ -20,7 +20,16 @@ A JDK 11 or newer is enough. From the root of the project:
 
 (`gradlew.bat lwjgl3:run` in a Windows command prompt.)
 
-Keys `I` and `P` activate the left and the right magnet.
+Controls on a computer:
+
+- Left magnet: `F` pulls, `E` and `D` move it up and down.
+- Right magnet: `J` pulls, `I` and `K` move it up and down.
+- The mouse acts as one finger: pressing a button on the left or the right half of the window
+  takes the magnet of that side, which follows the pointer until the button is released.
+- `Space` or `Enter` starts a new game once the game is over (so does a click).
+
+On a touch screen, a finger put down on the left half of the screen takes the left magnet, a
+finger put down on the right half takes the right one.
 
 ## Building for Android
 

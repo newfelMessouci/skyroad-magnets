@@ -8,7 +8,8 @@ public class ZigzagEnemy extends Enemy {
 	int acceleration = -1;
 	Vector2 velocity = new Vector2(0,-0.5f);
 	float horizontalSpeed = 2f;
-	float power = 0.15f;
+	// Speed given to a ship that is hit, in world units per second, per unit of distance between the two centers
+	float power = 9f;
 	
 	public ZigzagEnemy(Vector2 position, float width, float height){
 		super(position, width, height);
