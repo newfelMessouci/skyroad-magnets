@@ -1,0 +1,36 @@
+pluginManagement {
+	repositories {
+		gradlePluginPortal()
+		google()
+		mavenCentral()
+	}
+	plugins {
+		id 'com.android.application' version '8.13.2'
+	}
+}
+
+dependencyResolutionManagement {
+	repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+	repositories {
+		mavenCentral()
+		google()
+	}
+}
+
+rootProject.name = 'skyroad-magnets'
+
+include 'core', 'lwjgl3'
+
+// The Android module needs an Android SDK (and a JDK 17+ to run Gradle).
+// It is only included when an SDK is configured, so that the desktop build
+// keeps working on a machine without the Android tooling.
+def localProperties = new Properties()
+def localPropertiesFile = file('local.properties')
+if (localPropertiesFile.exists()) {
+	localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+if (localProperties.getProperty('sdk.dir') || System.getenv('ANDROID_HOME') || System.getenv('ANDROID_SDK_ROOT')) {
+	include 'android'
+} else {
+	logger.lifecycle('Android SDK not found (no sdk.dir in local.properties, no ANDROID_HOME): skipping the android module.')
+}
