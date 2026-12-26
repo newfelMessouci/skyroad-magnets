@@ -1,0 +1,3 @@
+# The Gradle launch scripts must keep the line endings of their own platform
+gradlew text eol=lf
+*.bat text eol=crlf

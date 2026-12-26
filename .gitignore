@@ -1,0 +1,27 @@
+# Gradle
+.gradle/
+build/
+
+# Android
+local.properties
+/android/libs/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# IDEs
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+bin/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# libGDX
+hs_err_pid*.log
